@@ -1,36 +1,63 @@
-name: Update MD Files
+name: Update MD Files / MD 파일 자동 갱신
+
+# [EN] This workflow runs automatically every day at 00:00 UTC and can also
+#      be triggered manually via the "Run workflow" button in the Actions tab.
+#      It scans all repositories and branches owned by jang4292, then
+#      refreshes README.md (repo/branch listing) and CAREER.md (tenure).
+#
+# [KO] 이 워크플로우는 매일 00:00 UTC에 자동으로 실행되며,
+#      Actions 탭의 "Run workflow" 버튼으로 수동 실행도 가능합니다.
+#      jang4292가 보유한 모든 저장소와 브랜치를 스캔한 뒤,
+#      README.md(저장소·브랜치 목록)와 CAREER.md(재직 기간)를 최신 상태로 갱신합니다.
 
 on:
   schedule:
-    # Runs every day at 00:00 UTC
+    # 매일 00:00 UTC 에 실행 / Runs every day at 00:00 UTC
     - cron: '0 0 * * *'
-  workflow_dispatch: # Allow manual trigger
+  # 수동 실행 허용 / Allow manual trigger via Actions tab
+  workflow_dispatch:
 
 jobs:
   update-md:
     runs-on: ubuntu-latest
+    # README.md, CAREER.md 커밋·푸시 권한 필요
+    # Needs write permission to commit and push README.md and CAREER.md
     permissions:
       contents: write
 
     steps:
-      - name: Checkout repository
+      # 1. 저장소 체크아웃 / Check out the repository
+      - name: Checkout repository / 저장소 체크아웃
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      # 2. Python 런타임 설정 / Set up the Python runtime
+      - name: Set up Python / Python 설치
         uses: actions/setup-python@v5
         with:
           python-version: '3.x'
 
-      - name: Install Python dependencies
+      # 3. 스크립트 의존성 설치 (requests 라이브러리)
+      #    Install script dependency: the 'requests' HTTP library
+      - name: Install Python dependencies / 의존성 설치
         run: pip install requests
 
-      - name: Run update script
+      # 4. 업데이트 스크립트 실행
+      #    - GitHub API로 모든 저장소 및 브랜치 조회
+      #    - README.md에 저장소·브랜치 목록 섹션 삽입/교체
+      #    - CAREER.md의 크라운게임즈 재직 기간(개월 수) 자동 갱신
+      #    Run the update script which:
+      #    - Queries the GitHub API for all repos and their branches
+      #    - Injects/replaces the repo+branch listing section in README.md
+      #    - Recalculates the Crown Games tenure (months) in CAREER.md
+      - name: Run update script / MD 업데이트 스크립트 실행
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: jang4292
         run: python .github/scripts/update_md.py
 
-      - name: Commit and push updated md files
+      # 5. 변경된 md 파일만 커밋·푸시 (변경 없으면 스킵)
+      #    Commit and push only the changed md files (skips if nothing changed)
+      - name: Commit and push updated md files / 변경된 MD 파일 커밋 및 푸시
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
